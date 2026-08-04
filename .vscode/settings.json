@@ -1,0 +1,12 @@
+{
+  "emmet.includeLanguages": {
+    "phoenix-heex": "html",
+    "elixir": "html",
+    "mjml": "html"
+  }, 
+
+  "tailwindCSS.includeLanguages": {
+    "phoenix-heex": "html",
+    "elixir": "html"
+  }
+}
