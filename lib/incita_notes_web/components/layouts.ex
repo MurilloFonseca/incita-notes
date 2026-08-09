@@ -35,38 +35,63 @@ defmodule IncitaNotesWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
+    <aside class="py-3 items-center flex flex-col w-[52px]">
       <div class="flex-1">
         <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
+          <img src={~p"/images/incita.svg"} width="40"/>
         </a>
       </div>
-      <div class="flex-none">
-        <ul class="flex flex-column px-1 space-x-4 items-center">
+
+      <div :if={@current_scope} class="dropdown dropdown-right dropdown-end">
+        <div
+          tabindex="0"
+          role="button"
+          class="bg-gray-500 h-[36px] w-[36px] rounded-full flex justify-center items-center btn text-[#f1f1f1]"
+        >
+          {@current_scope.user.email |> String.first |> String.upcase}
+        </div>
+
+        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-1 w-52 p-2 shadow-sm">
           <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
+            <.link href={~p"/users/settings"}>
+              <.icon name="hero-adjustments-horizontal"/>Settings
+            </.link>
           </li>
           <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://hexdocs.pm/phoenix/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
+            <.link href={~p"/users/log-out"} method="delete">
+              <.icon name="hero-arrow-left-start-on-rectangle"/>Sign Out
+            </.link>
           </li>
         </ul>
       </div>
-    </header>
+    </aside>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
-        {render_slot(@inner_block)}
-      </div>
-    </main>
+    <div class="flex flex-col flex-1">
+
+      <header class="navbar px-4 sm:px-4 lg:px-4">
+        <div class="flex-1 flex items-center">
+          <%!-- <a href="/" class="flex-1 flex w-fit items-center gap-2">
+            <img src={~p"/images/logo.svg"} width="36" />
+          </a> --%>
+
+          <.icon :if={@current_scope} name="hero-bars-3" class="w-full"/>
+
+        </div>
+        <div class="flex-none">
+          <ul class="flex flex-column px-1 space-x-4 items-center">
+            <li>
+              <.theme_toggle />
+            </li>
+          </ul>
+        </div>
+      </header>
+
+      <main class="px-4 py-20 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-2xl space-y-4">
+          {render_slot(@inner_block)}
+        </div>
+      </main>
+    </div>
 
     <.flash_group flash={@flash} />
     """
