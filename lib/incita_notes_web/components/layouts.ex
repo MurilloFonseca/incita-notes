@@ -11,45 +11,6 @@ defmodule IncitaNotesWeb.Layouts do
   # and other static content.
   embed_templates "layouts/*"
 
-
-  attr :current_scope, :map, default: nil
-
-  defp group_sidebar(assigns) do
-    ~H"""
-    <aside class="py-3 items-center flex flex-col w-[52px]">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/incita.svg"} width="40"/>
-        </a>
-      </div>
-
-      <div :if={@current_scope} class="dropdown dropdown-right dropdown-end">
-        <div
-          tabindex="0"
-          role="button"
-          class="bg-gray-500 h-[36px] w-[36px] rounded-full flex justify-center items-center btn text-[#f1f1f1]"
-        >
-          {@current_scope.user.email |> String.first |> String.upcase}
-        </div>
-
-        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-20 w-52 p-2 shadow-sm">
-          <li>
-            <.link href={~p"/users/settings"}>
-              <.icon name="hero-adjustments-horizontal"/>Settings
-            </.link>
-          </li>
-          <li>
-            <.link href={~p"/users/log-out"} method="delete">
-              <.icon name="hero-arrow-left-start-on-rectangle"/>Sign Out
-            </.link>
-          </li>
-        </ul>
-      </div>
-    </aside>
-    """
-  end
-
-
   attr :current_scope, :map, default: nil
 
   slot :inner_block, required: true
@@ -57,8 +18,7 @@ defmodule IncitaNotesWeb.Layouts do
   defp sheet_sidebar(assigns) do
     ~H"""
     <div class="drawer lg:drawer-open">
-      <input id="sidebar" type="checkbox" class="drawer-toggle inline" phx-hook=".SidebarPersist">
-
+      <input id="sidebar" type="checkbox" class="drawer-toggle inline" phx-hook=".SidebarPersist" />
       <script>
         (() => {
           const state = localStorage.getItem('sidebar:state');
@@ -83,9 +43,7 @@ defmodule IncitaNotesWeb.Layouts do
         }
       </script>
 
-      <div class="drawer-content">
-        {render_slot(@inner_block)}
-      </div>
+      <div class="drawer-content">{render_slot(@inner_block)}</div>
 
       <div :if={@current_scope} class="drawer-side overflow-visible">
         <label for="sidebar" class="drawer-overlay"></label>
@@ -95,9 +53,7 @@ defmodule IncitaNotesWeb.Layouts do
               <div class="flex items-center justify-between">Teste</div>
             </li>
 
-            <li>
-              <span>Teste 2</span>
-            </li>
+            <li><span>Teste 2</span></li>
           </ul>
         </div>
       </div>
@@ -105,31 +61,27 @@ defmodule IncitaNotesWeb.Layouts do
     """
   end
 
-
   attr :current_scope, :map, default: nil
   attr :sheet_title, :string, default: nil
-
-  slot :sidebar_btn
 
   defp navbar(assigns) do
     ~H"""
     <nav class="navbar w-full pl-2 pr-4">
       <div class="flex flex-1 items-center">
         <label :if={@current_scope} for="sidebar" class="btn btn-square btn-ghost drawer-button">
-          <.icon name="hero-bars-3"/>
+          <.icon name="hero-bars-3" />
         </label>
-
         <div :if={@sheet_title} class="px-4">{@sheet_title}</div>
       </div>
+
       <div class="flex-none">
         <ul class="flex flex-col px-1 space-x-4 items-center">
-          <li><.theme_toggle/></li>
+          <li><.theme_toggle /></li>
         </ul>
       </div>
     </nav>
     """
   end
-
 
   @doc """
   Renders your app layout.
@@ -147,6 +99,8 @@ defmodule IncitaNotesWeb.Layouts do
   """
   attr :flash, :map, required: true, doc: "the map of flash messages"
   attr :sheet_title, :string, default: nil
+  attr :socket, :any, required: true
+
   attr :current_scope, :map,
     default: nil,
     doc: "the current [scope](https://hexdocs.pm/phoenix/scopes.html)"
@@ -155,18 +109,25 @@ defmodule IncitaNotesWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <.group_sidebar current_scope={@current_scope} />
+    <aside class="py-3 items-center flex flex-col w-[52px] gap-7 max-h-screen">
+      {live_render(@socket, IncitaNotesWeb.GroupLayoutLive,
+        id: "group-sidebar",
+        session: %{"current_scope" => @current_scope},
+        sticky: true
+      )}
+    </aside>
 
     <.sheet_sidebar current_scope={@current_scope}>
+      <%!-- Navbar --%>
       <.navbar current_scope={@current_scope} sheet_title={@sheet_title} />
 
+      <%!-- Main --%>
       <main class="p-4 py-20 sm:px-6 lg:px-8">
-        <div class="mx-auto max-w-2xl space-y-4">
-          {render_slot(@inner_block)}
-        </div>
+        <div class="mx-auto max-w-2xl space-y-4">{render_slot(@inner_block)}</div>
       </main>
     </.sheet_sidebar>
 
+    <%!-- Flash group --%>
     <.flash_group flash={@flash} />
     """
   end
@@ -184,9 +145,7 @@ defmodule IncitaNotesWeb.Layouts do
   def flash_group(assigns) do
     ~H"""
     <div id={@id} aria-live="polite">
-      <.flash kind={:info} flash={@flash} />
-      <.flash kind={:error} flash={@flash} />
-
+      <.flash kind={:info} flash={@flash} /> <.flash kind={:error} flash={@flash} />
       <.flash
         id="client-error"
         kind={:error}
@@ -223,7 +182,6 @@ defmodule IncitaNotesWeb.Layouts do
     ~H"""
     <div class="card relative flex flex-row items-center border-2 border-base-300 bg-base-300 rounded-full">
       <div class="absolute w-1/3 h-full rounded-full border-1 border-base-200 bg-base-100 brightness-200 left-0 [[data-theme=light]_&]:left-1/3 [[data-theme=dark]_&]:left-2/3 transition-[left]" />
-
       <button
         class="flex p-2 cursor-pointer w-1/3"
         phx-click={JS.dispatch("phx:set-theme")}
@@ -231,7 +189,6 @@ defmodule IncitaNotesWeb.Layouts do
       >
         <.icon name="hero-computer-desktop-micro" class="size-4 opacity-75 hover:opacity-100" />
       </button>
-
       <button
         class="flex p-2 cursor-pointer w-1/3"
         phx-click={JS.dispatch("phx:set-theme")}
@@ -239,7 +196,6 @@ defmodule IncitaNotesWeb.Layouts do
       >
         <.icon name="hero-sun-micro" class="size-4 opacity-75 hover:opacity-100" />
       </button>
-
       <button
         class="flex p-2 cursor-pointer w-1/3"
         phx-click={JS.dispatch("phx:set-theme")}

@@ -23,6 +23,21 @@ defmodule IncitaNotesWeb.Router do
     get "/", PageController, :home
   end
 
+  scope "/", IncitaNotesWeb do
+    pipe_through [:browser, :require_authenticated_user]
+
+    live_session :with_sidebar,
+      on_mount: [{IncitaNotesWeb.UserAuth, :require_authenticated}] do
+
+      live "/users/settings", UserLive.Settings, :edit
+
+      live "/groups", GroupLive.Index, :index
+      live "/groups/new", GroupLive.Form, :new
+      live "/groups/:id", GroupLive.Show, :show
+      live "/groups/:id/edit", GroupLive.Form, :edit
+    end
+  end
+
   # Other scopes may use custom stacks.
   # scope "/api", IncitaNotesWeb do
   #   pipe_through :api
@@ -52,7 +67,6 @@ defmodule IncitaNotesWeb.Router do
 
     live_session :require_authenticated_user,
       on_mount: [{IncitaNotesWeb.UserAuth, :require_authenticated}] do
-      live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
     end
 
