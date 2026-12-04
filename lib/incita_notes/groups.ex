@@ -81,9 +81,24 @@ defmodule IncitaNotes.Groups do
       ** (Ecto.NoResultsError)
 
   """
-  def get_group!(%Scope{} = _scope, id) do
-    # TODO: add member constraint
-    Repo.get_by!(Group, id: id)
+  def get_group!(%Scope{user: user}, id) do
+    from(g in Group,
+      join: gm in GroupMember,
+      on: gm.group_id == g.id,
+      where: g.id == ^id and gm.user_id == ^user.id,
+      select: g
+    )
+    |> Repo.one!()
+  end
+
+  def get_group_and_admin!(%Scope{user: user}, id) do
+    from(g in Group,
+      join: gm in GroupMember,
+      on: gm.group_id == g.id,
+      where: g.id == ^id and gm.user_id == ^user.id,
+      select: %{group: g, admin: gm.admin}
+    )
+    |> Repo.one!()
   end
 
   @doc """

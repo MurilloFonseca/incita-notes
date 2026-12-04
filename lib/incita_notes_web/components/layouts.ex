@@ -12,66 +12,25 @@ defmodule IncitaNotesWeb.Layouts do
   embed_templates "layouts/*"
 
   attr :current_scope, :map, default: nil
-
-  slot :inner_block, required: true
-
-  defp sheet_sidebar(assigns) do
-    ~H"""
-    <div class="drawer lg:drawer-open">
-      <input id="sidebar" type="checkbox" class="drawer-toggle inline" phx-hook=".SidebarPersist" />
-      <script>
-        (() => {
-          const state = localStorage.getItem('sidebar:state');
-
-          if (state !== null) {
-            document.getElementById('sidebar').checked = state === 'true';
-          }
-        })();
-      </script>
-
-      <script :type={Phoenix.LiveView.ColocatedHook} name=".SidebarPersist">
-        export default {
-          mounted() {
-            const state = localStorage.getItem("sidebar:state");
-
-            if (state !== null) this.el.checked = state === "true";
-
-            this.el.addEventListener("change", () => {
-              localStorage.setItem("sidebar:state", this.el.checked);
-            });
-          }
-        }
-      </script>
-
-      <div class="drawer-content">{render_slot(@inner_block)}</div>
-
-      <div :if={@current_scope} class="drawer-side overflow-visible">
-        <label for="sidebar" class="drawer-overlay"></label>
-        <div class="flex min-h-full flex-col items-start is-drawer-close:w-0 is-drawer-open:w-74 bg-base-200">
-          <ul class="menu w-full grow is-drawer-close:hidden">
-            <li class="group">
-              <div class="flex items-center justify-between">Teste</div>
-            </li>
-
-            <li><span>Teste 2</span></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-    """
-  end
-
-  attr :current_scope, :map, default: nil
   attr :sheet_title, :string, default: nil
 
   defp navbar(assigns) do
     ~H"""
-    <nav class="navbar w-full pl-2 pr-4">
+    <nav class="navbar w-full pl-2 pr-4 min-h-2 bg-base-200">
       <div class="flex flex-1 items-center">
         <label :if={@current_scope} for="sidebar" class="btn btn-square btn-ghost drawer-button">
           <.icon name="hero-bars-3" />
         </label>
-        <div :if={@sheet_title} class="px-4">{@sheet_title}</div>
+        <input
+          :if={@sheet_title}
+          type="text"
+          class="
+            field-sizing-content rounded-lg px-2 py-0.25 hover:bg-[#323334] active:bg-neutral
+            cursor-text border border-transparent focus:border-info focus:outline-none 
+          "
+          value={@sheet_title}
+          onfocus="this.select()"
+        >
       </div>
 
       <div class="flex-none">
@@ -109,7 +68,7 @@ defmodule IncitaNotesWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <aside class="py-3 items-center flex flex-col w-[52px] gap-7 max-h-screen">
+    <aside class="py-3 items-center flex flex-col w-[52px] gap-7 min-h-full bg-base-200">
       {live_render(@socket, IncitaNotesWeb.GroupLayoutLive,
         id: "group-sidebar",
         session: %{"current_scope" => @current_scope},
@@ -117,15 +76,26 @@ defmodule IncitaNotesWeb.Layouts do
       )}
     </aside>
 
-    <.sheet_sidebar current_scope={@current_scope}>
-      <%!-- Navbar --%>
-      <.navbar current_scope={@current_scope} sheet_title={@sheet_title} />
+    <div class="drawer lg:drawer-open w-full min-w-0 min-h-0">
+      {live_render(@socket, IncitaNotesWeb.SheetLayoutLive,
+        id: "sheet-sidebar",
+        session: %{"current_scope" => @current_scope},
+        sticky: true
+      )}
 
-      <%!-- Main --%>
-      <main class="p-4 py-20 sm:px-6 lg:px-8">
-        <div class="mx-auto max-w-2xl space-y-4">{render_slot(@inner_block)}</div>
-      </main>
-    </.sheet_sidebar>
+
+      <div class="drawer-content bg-base-200 min-w-0 min-h-0">
+        <%!-- Navbar --%>
+        <.navbar current_scope={@current_scope} sheet_title={@sheet_title} />
+
+        <div class="divider m-0 h-auto"></div>
+
+        <%!-- Main --%>
+        <main class="p-4 py-20 sm:px-6 lg:px-8">
+          <div class="mx-auto max-w-2xl space-y-4">{render_slot(@inner_block)}</div>
+        </main>
+      </div>
+    </div>
 
     <%!-- Flash group --%>
     <.flash_group flash={@flash} />

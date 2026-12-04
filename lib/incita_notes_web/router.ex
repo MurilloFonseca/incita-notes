@@ -35,6 +35,9 @@ defmodule IncitaNotesWeb.Router do
       live "/groups/new", GroupLive.Form, :new
       live "/groups/:id", GroupLive.Show, :show
       live "/groups/:id/edit", GroupLive.Form, :edit
+
+      live "/teste", TesteLive
+
     end
   end
 

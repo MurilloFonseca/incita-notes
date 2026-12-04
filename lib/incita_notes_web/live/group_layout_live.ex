@@ -8,10 +8,10 @@ defmodule IncitaNotesWeb.GroupLayoutLive do
   @impl true
   def mount(_params, session, socket) do
     current_scope = session["current_scope"]
-    dbg(current_scope)
 
     socket =
       socket
+      |> assign(selected_group_id: nil)
       |> assign(current_scope: current_scope)
       |> assign(page: 0, has_more_pages?: false)
       |> stream(:groups, [])
@@ -62,6 +62,41 @@ defmodule IncitaNotesWeb.GroupLayoutLive do
   end
 
   @impl true
+  def handle_event("groups:select", %{"id" => group_id}, socket) do
+    select_group(socket, group_id)
+  end
+
+  @impl true
+  def handle_event("groups:restore", %{"id" => group_id}, socket) do
+    select_group(socket, group_id)
+  end
+
+  defp select_group(socket, group_id) do
+    scope = socket.assigns.current_scope
+
+    case Groups.get_group_and_admin!(scope, group_id) do
+      %{group: nil} ->
+        {:noreply, socket}
+
+      %{group: group, admin: admin?} ->
+        if socket.assigns[:selected_group_id] != group.id do
+          Phoenix.PubSub.broadcast(
+            IncitaNotes.PubSub,
+            "user:#{scope.user.id}:selected_group",
+            {:selected_group_changed, {group, admin?}}
+          )
+        end
+
+        {:noreply,
+         socket
+         |> assign(selected_group: group)
+         |> assign(selected_group_id: group.id)
+         |> load_groups()
+         |> push_event("selected-group-changed", %{id: group.id})}
+    end
+  end
+
+  @impl true
   def handle_info(_message, socket) do
     {:noreply, socket |> load_groups()}
   end
@@ -70,6 +105,30 @@ defmodule IncitaNotesWeb.GroupLayoutLive do
   def render(assigns) do
     ~H"""
     <div class="flex-1">
+      <div id="group-selection-storage" phx-hook=".GroupSelectionStorage"></div>
+
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".GroupSelectionStorage">
+        export default {
+          mounted() {
+            // Restore the previously selected group.
+            const groupId = localStorage.getItem("group:selected");
+
+            if (groupId) {
+              this.pushEvent("groups:restore", { id: groupId });
+            }
+
+            // Persist subsequent selections.
+            this.handleEvent("selected-group-changed", ({ id }) => {
+              if (id) {
+                localStorage.setItem("group:selected", id);
+              } else {
+                localStorage.removeItem("group:selected");
+              }
+            });
+          }
+        }
+      </script>
+
       <a href="/" class="flex-1 flex w-fit items-center gap-2">
         <img src={~p"/images/incita.svg"} width="40" />
       </a>
@@ -100,8 +159,12 @@ defmodule IncitaNotesWeb.GroupLayoutLive do
             data-tip={group.name}
           >
             <.link
-              navigate={~p"/groups/#{group.id}"}
-              class="bg-blue-400 h-[36px] w-[36px] rounded-full flex justify-center items-center btn text-[#f1f1f1]"
+              phx-click="groups:select"
+              phx-value-id={group.id}
+              class={[
+                "bg-primary h-[36px] w-[36px] rounded-full flex justify-center items-center btn text-[#f1f1f1]",
+                if(group.id == @selected_group_id, do: "border-2 border-accent h-[40px] w-[40px]")
+              ]}
             >
               {first_letter(group.name)}
             </.link>
